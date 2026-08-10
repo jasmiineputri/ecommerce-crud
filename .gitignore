@@ -1,0 +1,6 @@
+x02-final-project-jasmiineputri/
+.gitmodules
+node_modules/
+dist/
+.DS_Store
+.env

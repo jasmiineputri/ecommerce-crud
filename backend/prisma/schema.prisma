@@ -1,0 +1,156 @@
+// backend/prisma/schema.prisma
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  SELLER
+  CUSTOMER
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+// ---------------------------------------------------
+// ✅ MODEL BARU: Store (Toko)
+// ---------------------------------------------------
+model Store {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  slug        String   @unique // URL Publik
+  description String?
+  logoUrl     String?
+  
+  // Relasi One-to-One ke Seller (User)
+  sellerId    Int      @unique
+  seller      User     @relation(fields: [sellerId], references: [id])
+  
+  // Relasi ke Produk
+  products    Product[]
+  
+  createdAt   DateTime @default(now())
+}
+// ---------------------------------------------------
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String   @default("")
+  phone     String   @default("")
+  role      Role     @default(CUSTOMER)
+  
+  hashedRefreshToken String? 
+  
+  // ✅ Relasi One-to-One ke Store
+  store     Store?
+  
+  // products  Product[] <--- HILANG/DIHAPUS
+  orders    Order[]
+  cart      Cart?
+  emailNotifications EmailNotification[]
+  createdAt DateTime @default(now())
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String
+  price       Decimal
+  stock       Int
+  sku         String   @unique
+  category    String
+  images      String[]
+  
+  // ✅ PERUBAHAN: Terikat ke Store, bukan lagi Seller
+  storeId     Int?
+  store       Store?   @relation(fields: [storeId], references: [id])
+  
+  sizeChart   String?
+  
+  orderItems  OrderItem[]
+  cartItems   CartItem[]
+
+  createdAt   DateTime @default(now())
+}
+
+// ... Model Order, OrderItem, Cart, CartItem (Tidak Berubah) ...
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  userId          Int
+  user            User        @relation(fields: [userId], references: [id])
+  status          OrderStatus @default(PENDING)
+  total           Decimal
+  
+  // Shipping address fields
+  recipientName   String?
+  recipientPhone  String?
+  address         String?
+  city            String?
+  province        String?
+  postalCode      String?
+  
+  items           OrderItem[]
+  createdAt       DateTime    @default(now())
+}
+
+model OrderItem {
+  id             Int     @id @default(autoincrement())
+  orderId        Int
+  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      Int
+  product        Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity       Int
+  price          Decimal
+  note           String? // Pesan untuk penjual
+  
+  // Shipping info per item
+  courier        String? // 'JNE', 'JNT', 'SiCepat'
+  shippingCost   Decimal @default(0)
+  trackingNumber String? // Resi pengiriman
+}
+
+model Cart {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  user      User     @relation(fields: [userId], references: [id])
+  items     CartItem[]
+  createdAt DateTime @default(now())
+}
+
+model CartItem {
+  id        Int      @id @default(autoincrement())
+  cartId    Int
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Int
+  note      String?  // Pesan untuk penjual (opsional)
+  courier   String?  // Selected courier: 'JNE', 'JNT', 'SiCepat'
+  createdAt DateTime @default(now())
+}
+
+model EmailNotification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   // 'ORDER_CONFIRMATION', 'STATUS_UPDATE', 'NEW_ORDER', 'LOW_STOCK', 'WEEKLY_REPORT'
+  subject   String
+  content   String   // HTML content
+  orderId   Int?     // Optional reference to order
+  productId Int?     // Optional reference to product
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
