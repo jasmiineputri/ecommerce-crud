@@ -644,17 +644,3 @@ Melalui project ini, beberapa konsep yang dipelajari dan diterapkan adalah:
 | **ORM**            | Prisma                                     |
 | **Authentication** | JWT                                        |
 | **Repository**     | `ecommerce-crud`                           |
-
----
-
-#  Author
-
-**Jasmine Putri**
-
-GitHub: [@jasmiineputri](https://github.com/jasmiineputri)
-
----
-
-#  License
-
-Project ini dibuat untuk keperluan **Final Project mata kuliah Pemrograman Berbasis Kerangka Kerja (PBKK)**.
